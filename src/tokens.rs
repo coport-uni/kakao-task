@@ -9,7 +9,7 @@ use crate::credentials::{CredentialStore, Credentials, StoreError};
 use crate::error::ApiError;
 use crate::http::{new_agent, REQUEST_TIMEOUT};
 
-const OFFICIAL_BASE_URL: &str = "https://kauth.kakao.com";
+pub(crate) const OFFICIAL_BASE_URL: &str = "https://kauth.kakao.com";
 const TOKEN_PATH: &str = "/oauth/token";
 /// Renewing this early keeps a token from expiring during a run.
 const EXPIRY_MARGIN_SECS: u64 = 5 * 60;
@@ -18,18 +18,18 @@ const TOO_MANY_REQUESTS: &str = "KOE237";
 
 /// The tokens of the stored login.
 pub struct StoredTokens {
-    agent: ureq::Agent,
-    base_url: String,
+    server: TokenServer,
     store: CredentialStore,
 }
 
+/// Kakao's answer to a login or a renewal.
 #[derive(Deserialize)]
-struct TokenReply {
-    access_token: String,
-    expires_in: u64,
-    refresh_token: Option<String>,
-    refresh_token_expires_in: Option<u64>,
-    scope: Option<String>,
+pub(crate) struct TokenReply {
+    pub(crate) access_token: String,
+    pub(crate) expires_in: u64,
+    pub(crate) refresh_token: Option<String>,
+    pub(crate) refresh_token_expires_in: Option<u64>,
+    pub(crate) scope: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -51,8 +51,7 @@ impl StoredTokens {
         store: CredentialStore,
     ) -> Self {
         Self {
-            agent: new_agent(base_url, timeout),
-            base_url: base_url.to_owned(),
+            server: TokenServer::new(base_url, timeout),
             store,
         }
     }
@@ -62,7 +61,12 @@ impl StoredTokens {
         let store = self.store.lock().map_err(to_api_error)?;
         let mut credentials = store.load().map_err(to_api_error)?;
         if credentials.access_token == known_token {
-            let reply = self.request_tokens(&credentials)?;
+            let reply = self.server.request(&[
+                ("grant_type", "refresh_token"),
+                ("client_id", &credentials.client_id),
+                ("client_secret", &credentials.client_secret),
+                ("refresh_token", &credentials.refresh_token),
+            ])?;
             apply_reply(&mut credentials, reply, now_secs());
             // Kakao may have cancelled the old refresh token, so the new
             // one is on disk before anybody uses the access token.
@@ -70,20 +74,32 @@ impl StoredTokens {
         }
         Ok(credentials.access_token)
     }
+}
 
-    fn request_tokens(
+/// The one Kakao address that hands out tokens.
+pub(crate) struct TokenServer {
+    agent: ureq::Agent,
+    base_url: String,
+}
+
+impl TokenServer {
+    pub(crate) fn new(base_url: &str, timeout: Duration) -> Self {
+        Self {
+            agent: new_agent(base_url, timeout),
+            base_url: base_url.to_owned(),
+        }
+    }
+
+    /// Sends one token request. The causes of failures are dropped,
+    /// because they could quote the request.
+    pub(crate) fn request(
         &self,
-        credentials: &Credentials,
+        form: &[(&str, &str)],
     ) -> Result<TokenReply, ApiError> {
         let mut response = self
             .agent
             .post(format!("{}{TOKEN_PATH}", self.base_url))
-            .send_form([
-                ("grant_type", "refresh_token"),
-                ("client_id", &credentials.client_id),
-                ("client_secret", &credentials.client_secret),
-                ("refresh_token", &credentials.refresh_token),
-            ])
+            .send_form(form.iter().copied())
             .map_err(|_| ApiError::Unreachable)?;
         let body = response
             .body_mut()
@@ -123,8 +139,7 @@ fn apply_reply(credentials: &mut Credentials, reply: TokenReply, now: u64) {
         credentials.refresh_expires_at = now.saturating_add(seconds);
     }
     if let Some(scope) = reply.scope {
-        credentials.scopes =
-            scope.split_whitespace().map(str::to_owned).collect();
+        credentials.scopes = split_scopes(&scope);
     }
 }
 
@@ -150,7 +165,12 @@ fn to_api_error(error: StoreError) -> ApiError {
     }
 }
 
-fn now_secs() -> u64 {
+/// Kakao separates scopes with spaces.
+pub(crate) fn split_scopes(scope: &str) -> Vec<String> {
+    scope.split_whitespace().map(str::to_owned).collect()
+}
+
+pub(crate) fn now_secs() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_secs())

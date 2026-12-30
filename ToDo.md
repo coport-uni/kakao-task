@@ -64,9 +64,9 @@ PR 1, storage and token refresh (F2, F3):
 
 PR 2, login (F1):
 
-- [ ] Hidden prompts, random `state`, callback on both loopback addresses
-- [ ] Code exchange, scope check, 3 minute limit
-- [ ] Check A9, then broken on purpose
+- [x] Hidden prompts, random `state`, callback on both loopback addresses
+- [x] Code exchange, scope check, 3 minute limit
+- [x] Check A9, then broken on purpose
 
 PR 3, change log and CLI (F4 to F8):
 
