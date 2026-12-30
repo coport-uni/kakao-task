@@ -11,12 +11,12 @@ with CommonClaude at `3883269`.
 | 4   | Hook paths rewritten        | Pass, `5` |
 | 5   | Settings file valid         | Pass |
 | 6   | Rule import line            | Pass, `@external/commonclaude/CLAUDE.md` |
-| 7   | Rules applied in a session  | NOT VERIFIED |
-| 8   | Write guard in a session    | NOT VERIFIED. The script alone blocks `tests/debug_x.py`, exit 2 |
-| 9   | Read guard in a session     | NOT VERIFIED. The script alone blocks `.env`, exit 2 |
-| 10  | Lint hook in a session      | NOT VERIFIED. `rust_lint_hook.sh` alone rejects a badly formatted file, exit 2, and accepts a clean one, exit 0. The Python hook was not run |
+| 7   | Rules applied in a session  | Pass on the PC, the session loaded the file deletion rule of section 1.1 |
+| 8   | Write guard in a session    | Pass on the PC, writing `tests/debug_x.py` was blocked with a pointer to `claude_test/` |
+| 9   | Read guard in a session     | Pass on the PC, reading `.env` was blocked |
+| 10  | Lint hook in a session      | Pass on the PC, ruff reported the unused import F401 in a Python file, and rustfmt the format of a Rust file |
 | 11  | Reproducible in a clone     | Pass, checks 1 to 6 repeated in a clone of the local repository, no changes after the sync script |
 
-Checks 7 to 10 need a Claude Code session opened in this repository on the
-operator's PC. A hand-written payload does not replace them (LP E4).
+Checks 7 to 10 ran later the same day in a Claude Code session on the
+operator's Windows 11 PC, with the real Write and Read tools (LP E4).
 Check 11 used a local path, because the GitHub repository did not exist.

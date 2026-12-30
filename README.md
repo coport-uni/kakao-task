@@ -2,8 +2,9 @@
 
 Marks a KakaoTalk to-do item as done when the work behind it is done.
 
-> **Status: planning.** The repository is set up. There is no program to
-> run yet. A demo image and the install steps come with phase 1.
+> **Status: phase 1a.** The part that talks to Kakao exists as a library
+> with tests. There is no program to run yet. Login and commands come next,
+> then a demo image and the install steps.
 
 ## The problem
 
@@ -27,12 +28,14 @@ It cannot delete or edit items, and it cannot read chats.
 
 ## Quick Start for contributors
 
-Needs git, bash, jq and access to this private repository.
+Needs git, bash, jq and Rust. The tests need no Kakao account: they talk
+to a stand-in server on your own PC.
 
 ```bash
 git clone --recurse-submodules https://github.com/coport-uni/kakao-task
 cd kakao-task
 bash utils/scripts/sync_commonclaude.sh
+cargo test --locked
 ```
 
 ## Where to read next

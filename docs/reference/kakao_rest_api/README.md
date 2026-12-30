@@ -43,12 +43,20 @@ Base URL `https://kapi.kakao.com/v1/api/calendar`.
 | Call                  | Parameters | Notes |
 |-----------------------|------------|-------|
 | `GET /tasks`          | `from`, `to` as `yyyyMMdd`, at most 31 days apart; `task_status` = `TODO`, `COMPLETED` or `ALL`; `task_filter`; `offset`; `limit` up to 1000 | Paged through `has_next` |
-| `GET /tasks`          | `task_id`  | One task. All other parameters are ignored |
+| `GET /tasks`          | `task_id`  | One task, also as a `tasks` list, without `has_next`. All other parameters are ignored |
 | `POST /complete/task` | `task_id`, `complete` = `true` or `false` | Returns `task_id` |
 
 Fields the program reads: `task_id`, `content`, `status` (`SCHEDULED`,
 `COMPLETED`, `DELAYED`), `authorized` (whether it may be changed),
 `due_info.due_date`, `due_info.alarm_time`, `due_info.recur`.
+
+- `offset` counts tasks, not pages: the documented `after_url` of a first
+  page with `limit=4` has `offset=4`.
+- Without `task_status` only `TODO` tasks are returned.
+- `POST /complete/task` takes a form body.
+- **Unknown:** whether `to` itself is included. The program lets
+  neighbouring windows share a day, but the last day of a range has no
+  neighbour, so check L2 must look at it.
 
 `create/task`, `update/task` and `delete/task` exist and are deliberately
 not used.

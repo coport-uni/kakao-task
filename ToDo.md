@@ -32,3 +32,19 @@ dated entry and issue then. Details: `docs/design/development_plan.md`.
 - [ ] Phase 2: MCP server and Claude Desktop, checks A15 to A17 and L8 to L10
 - [ ] Phase 3: shadow mode in the hourly task
 - [ ] Phase 4: automatic completion of clear cases
+
+## 2026-12-30 | Phase 1a: API client and guards
+
+Target: `src/`, `tests/kakao/`. Method: Rust, written from the plan, no
+patch. Purpose: list, complete and reopen tasks safely before any login
+code exists. The operator approved the plan and this phase in chat. No
+request goes to the real Kakao server.
+
+- [x] RepoSetup section 7 checks 7 to 10 in a session on the PC (see LP E4)
+- [x] Plan revision 3: decisions D1 to D4, guard G8, public repository
+- [x] API summary: paging, single-task reply and `to` as documented
+- [x] API client: listing in windows, read one, set completion (F5)
+- [x] Guards G1 to G8 around complete and reopen (F6, F7)
+- [x] Checks A1 to A8 against a loopback server, then broken on purpose
+- [x] `cargo fmt`, `cargo clippy` and `cargo test` on Windows
+- [ ] Pull request, merge by the operator
