@@ -33,6 +33,10 @@ be measured in phase 1.
   has less than 1 month left. The old one is then invalid, so the new one
   must be saved before anything else happens.
 - `client_secret` is required while it is enabled for the key.
+- A failed token call answers with `error` and `error_code` instead of
+  `code`. `invalid_grant` (KOE322) means that the refresh token is
+  expired or unknown, `invalid_client` (KOE010) that the client secret is
+  wrong. Both need a new login. KOE237 means too many token requests.
 - **Unknown:** PKCE support. The login page does not describe it, so
   `state` is the protection used.
 
