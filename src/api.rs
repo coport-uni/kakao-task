@@ -9,14 +9,13 @@ use serde::de::DeserializeOwned;
 use serde::Deserialize;
 
 use crate::error::ApiError;
+use crate::http::{new_agent, REQUEST_TIMEOUT};
 use crate::task::Task;
 
 const OFFICIAL_BASE_URL: &str = "https://kapi.kakao.com";
-const LOOPBACK_PREFIX: &str = "http://127.0.0.1:";
 const TASKS_PATH: &str = "/v1/api/calendar/tasks";
 const COMPLETE_PATH: &str = "/v1/api/calendar/complete/task";
 
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
 /// Kakao allows `to` within 31 days of `from`. 30 days of distance make
 /// 31 calendar days, which is valid however Kakao counts them.
 const WINDOW_STEP_DAYS: u64 = 30;
@@ -80,26 +79,14 @@ impl KakaoClient {
     }
 
     /// Creates a client for another server, so that tests need no Kakao
-    /// account. Plain HTTP works only on the loopback address, because
-    /// the token would otherwise travel unencrypted.
+    /// account.
     pub fn with_base_url(
         base_url: &str,
         timeout: Duration,
         tokens: Arc<dyn TokenSource>,
     ) -> Self {
-        // No connection is reused: a stale one could make it unclear
-        // whether a write was sent. Redirects would repeat a request.
-        let agent = ureq::Agent::config_builder()
-            .https_only(!base_url.starts_with(LOOPBACK_PREFIX))
-            .http_status_as_error(false)
-            .max_redirects(0)
-            .max_redirects_will_error(false)
-            .max_idle_connections(0)
-            .timeout_global(Some(timeout))
-            .build()
-            .new_agent();
         Self {
-            agent,
+            agent: new_agent(base_url, timeout),
             base_url: base_url.to_owned(),
             tokens,
         }

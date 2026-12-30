@@ -9,6 +9,8 @@ pub enum ApiError {
     InvalidRange,
     /// Kakao refused the token, also after one refresh.
     LoginRequired,
+    /// The stored login is damaged or cannot be read or written.
+    StorageFailed,
     /// The user has not granted the task scope.
     ScopeMissing,
     /// The app has no permission for the call.
@@ -34,6 +36,8 @@ impl ApiError {
         matches!(
             self,
             Self::LoginRequired
+                // Tokens are fetched before Kakao accepts a request.
+                | Self::StorageFailed
                 | Self::ScopeMissing
                 | Self::PermissionMissing
                 | Self::QuotaExceeded
@@ -49,6 +53,9 @@ impl fmt::Display for ApiError {
                 write!(f, "the date range is reversed or over a year")
             }
             Self::LoginRequired => write!(f, "a new login is needed"),
+            Self::StorageFailed => {
+                write!(f, "the stored login cannot be used, log in again")
+            }
             Self::ScopeMissing => {
                 write!(f, "the task scope is not granted, log in again")
             }

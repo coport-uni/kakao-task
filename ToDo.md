@@ -47,4 +47,33 @@ request goes to the real Kakao server.
 - [x] Guards G1 to G8 around complete and reopen (F6, F7)
 - [x] Checks A1 to A8 against a loopback server, then broken on purpose
 - [x] `cargo fmt`, `cargo clippy` and `cargo test` on Windows
-- [ ] Pull request, merge by the operator
+- [x] Pull request #2, merged on the operator's request
+
+## 2026-12-30 | Phase 1b: login, encrypted storage, CLI
+
+Target: `src/`, `tests/`. Method: three pull requests, one after the
+other. Purpose: let the operator log in once and use the phase 1a client
+from the command line, with every secret encrypted and never shown. No
+request goes to the real Kakao server and no real secret is used.
+
+PR 1, storage and token refresh (F2, F3):
+
+- [x] Credential file, encrypted with Windows DPAPI, swapped in whole
+- [x] Refresh 5 minutes before expiry and once after -401, under a lock
+- [x] Checks A10 to A13, then broken on purpose
+
+PR 2, login (F1):
+
+- [ ] Hidden prompts, random `state`, callback on both loopback addresses
+- [ ] Code exchange, scope check, 3 minute limit
+- [ ] Check A9, then broken on purpose
+
+PR 3, change log and CLI (F4 to F8):
+
+- [ ] Change log without task text: one line before a write, one after it
+- [ ] `login`, `status`, `list`, `complete`, `reopen` with fixed exit codes
+- [ ] Check A14: marker secrets through every command and error path
+
+Each pull request:
+
+- [ ] `cargo fmt`, `cargo clippy` and `cargo test` on Windows, output shown
