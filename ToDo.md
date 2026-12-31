@@ -64,9 +64,9 @@ PR 1, storage and token refresh (F2, F3):
 
 PR 2, login (F1):
 
-- [ ] Hidden prompts, random `state`, callback on both loopback addresses
-- [ ] Code exchange, scope check, 3 minute limit
-- [ ] Check A9, then broken on purpose
+- [x] Hidden prompts, random `state`, callback on both loopback addresses
+- [x] Code exchange, scope check, 3 minute limit
+- [x] Check A9, then broken on purpose
 
 PR 3, change log and CLI (F4 to F8):
 
@@ -77,3 +77,9 @@ PR 3, change log and CLI (F4 to F8):
 Each pull request:
 
 - [ ] `cargo fmt`, `cargo clippy` and `cargo test` on Windows, output shown
+
+Added 2026-12-31 to PR 2, for the parts no automatic test can reach:
+
+- [x] `claude_test/login_rehearsal.rs`: login with invented values only
+- [x] Operator: rehearsal run, hidden input and real browser confirmed
+- [x] Rehearsal result recorded in pull request #5
