@@ -4,6 +4,8 @@ pub mod api;
 #[cfg(windows)]
 pub mod browser;
 mod callback;
+pub mod change_log;
+pub mod cli;
 pub mod credentials;
 #[cfg(windows)]
 pub mod dpapi;

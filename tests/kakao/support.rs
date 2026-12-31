@@ -1,9 +1,12 @@
 //! Invented tasks and in-memory stand-ins shared by the checks.
 
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use kakao_task::api::{KakaoClient, TokenSource};
+use kakao_task::credentials::{Cipher, CipherError};
 use kakao_task::error::ApiError;
 use kakao_task::service::{ChangeLog, LogEntry, LogError, WriteStage};
 use serde_json::{json, Value};
@@ -66,15 +69,24 @@ impl FakeLog {
 }
 
 impl ChangeLog for FakeLog {
-    fn count_started(&self, since: SystemTime) -> Result<usize, LogError> {
-        if self.fails_to_count {
+    fn start(
+        &self,
+        entry: LogEntry,
+        since: SystemTime,
+        limit: usize,
+    ) -> Result<bool, LogError> {
+        if self.fails_to_count || self.fails_to_append {
             return Err(LogError);
         }
-        let entries = self.entries.lock().unwrap();
+        let mut entries = self.entries.lock().unwrap();
         let is_counted = |entry: &&LogEntry| {
             entry.stage == WriteStage::Started && entry.time >= since
         };
-        Ok(entries.iter().filter(is_counted).count())
+        if entries.iter().filter(is_counted).count() >= limit {
+            return Ok(false);
+        }
+        entries.push(entry);
+        Ok(true)
     }
 
     fn append(&self, entry: LogEntry) -> Result<(), LogError> {
@@ -84,4 +96,32 @@ impl ChangeLog for FakeLog {
         self.entries.lock().unwrap().push(entry);
         Ok(())
     }
+}
+
+/// Stands in for DPAPI: scrambles the bytes.
+pub struct FakeCipher;
+
+const SCRAMBLE: u8 = 0x5a;
+
+impl Cipher for FakeCipher {
+    fn encrypt(&self, plain: &[u8]) -> Result<Vec<u8>, CipherError> {
+        Ok(plain.iter().map(|byte| byte ^ SCRAMBLE).collect())
+    }
+
+    fn decrypt(&self, secret: &[u8]) -> Result<Vec<u8>, CipherError> {
+        self.encrypt(secret)
+    }
+}
+
+/// A new folder below `target/`. It is left there, `cargo clean` is the
+/// way to remove it.
+pub fn new_directory() -> PathBuf {
+    static COUNTER: AtomicUsize = AtomicUsize::new(0);
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let number = COUNTER.fetch_add(1, Ordering::Relaxed);
+    Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("{}-{nanos}-{number}", std::process::id()))
 }

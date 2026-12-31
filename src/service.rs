@@ -4,6 +4,8 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
+use serde::{Deserialize, Serialize};
+
 use crate::api::KakaoClient;
 use crate::error::ApiError;
 use crate::task::{Task, TaskStatus};
@@ -15,7 +17,8 @@ const WRITE_LIMIT: usize = 10;
 const WRITE_WINDOW: Duration = Duration::from_secs(60 * 60);
 
 /// The two changes the program can make.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Action {
     Complete,
     Reopen,
@@ -56,8 +59,33 @@ pub enum Outcome {
     Unknown,
 }
 
+impl Outcome {
+    /// The short name the development plan gives this outcome.
+    pub fn name(self, action: Action) -> &'static str {
+        match self {
+            Self::Changed => "ok",
+            Self::AlreadyInState => match action {
+                Action::Complete => "already_done",
+                Action::Reopen => "already_open",
+            },
+            Self::Unknown => "outcome_unknown",
+            Self::Refused(refusal) => match refusal {
+                Refusal::TaskNotFound => "task_not_found",
+                Refusal::ContentMismatch => "content_mismatch",
+                Refusal::TestTasksOnly => "test_tasks_only",
+                Refusal::NotAuthorized => "not_authorized",
+                Refusal::RecurringTask => "recurring_task",
+                Refusal::UnknownStatus => "unknown_status",
+                Refusal::WriteLimit => "write_limit",
+                Refusal::LogUnavailable => "log_unavailable",
+            },
+        }
+    }
+}
+
 /// Progress of a write in the change log.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum WriteStage {
     /// About to be sent. These entries are the ones that are counted.
     Started,
@@ -82,8 +110,17 @@ pub struct LogError;
 /// Keeps the history of writes, which also carries the write limit
 /// across program starts.
 pub trait ChangeLog {
-    /// Counts the `Started` entries at or after `since`.
-    fn count_started(&self, since: SystemTime) -> Result<usize, LogError>;
+    /// Appends a `Started` entry, unless there already are `limit` of
+    /// them at or after `since`. Returns whether it was appended.
+    ///
+    /// This is one step, because two processes that first count and then
+    /// append could together exceed the limit.
+    fn start(
+        &self,
+        entry: LogEntry,
+        since: SystemTime,
+        limit: usize,
+    ) -> Result<bool, LogError>;
 
     /// Appends one entry and returns once it is stored.
     fn append(&self, entry: LogEntry) -> Result<(), LogError>;
@@ -158,16 +195,12 @@ impl TaskService {
         task_id: &str,
     ) -> Result<(), Refusal> {
         let since = SystemTime::now() - WRITE_WINDOW;
-        let count = self
-            .log
-            .count_started(since)
-            .map_err(|_| Refusal::LogUnavailable)?;
-        if count >= WRITE_LIMIT {
-            return Err(Refusal::WriteLimit);
+        let entry = new_entry(action, task_id, WriteStage::Started);
+        match self.log.start(entry, since, WRITE_LIMIT) {
+            Ok(true) => Ok(()),
+            Ok(false) => Err(Refusal::WriteLimit),
+            Err(LogError) => Err(Refusal::LogUnavailable),
         }
-        self.log
-            .append(new_entry(action, task_id, WriteStage::Started))
-            .map_err(|_| Refusal::LogUnavailable)
     }
 
     fn confirm_write(&self, action: Action, task_id: &str) -> Outcome {

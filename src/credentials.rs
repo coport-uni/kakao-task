@@ -52,8 +52,8 @@ impl std::error::Error for StoreError {}
 pub struct CipherError;
 
 /// Encrypts the credential file. A trait, because the real one exists on
-/// Windows only.
-pub trait Cipher {
+/// Windows only. Threads may share it, as they share the client.
+pub trait Cipher: Send + Sync {
     /// Encrypts `plain`.
     fn encrypt(&self, plain: &[u8]) -> Result<Vec<u8>, CipherError>;
 
