@@ -70,13 +70,13 @@ PR 2, login (F1):
 
 PR 3, change log and CLI (F4 to F8):
 
-- [ ] Change log without task text: one line before a write, one after it
-- [ ] `login`, `status`, `list`, `complete`, `reopen` with fixed exit codes
-- [ ] Check A14: marker secrets through every command and error path
+- [x] Change log without task text: one line before a write, one after it
+- [x] `login`, `status`, `list`, `complete`, `reopen` with fixed exit codes
+- [x] Check A14: marker secrets through every command and error path
 
 Each pull request:
 
-- [ ] `cargo fmt`, `cargo clippy` and `cargo test` on Windows, output shown
+- [x] `cargo fmt`, `cargo clippy` and `cargo test` on Windows, output shown
 
 Added 2026-12-31 to PR 2, for the parts no automatic test can reach:
 

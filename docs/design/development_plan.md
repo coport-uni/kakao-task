@@ -1,6 +1,7 @@
 # Development plan
 
-Revision 3, 2026-12-30. Approved by the operator in chat. API facts
+Revision 4, 2026-12-31: F8 writes two lines per change. The operator
+approved revision 3 in chat on 2026-12-30. API facts
 and the unknowns U1 to U5 are in
 [`../reference/kakao_rest_api/README.md`](../reference/kakao_rest_api/README.md).
 
@@ -43,7 +44,7 @@ is therefore in the program, not in the assistant's prompt.
 | F5  | `task_list`       | Date range split into windows of at most 31 days, all pages read, duplicates removed by id |
 | F6  | `task_complete`   | One task per call, with the guards in section 4 |
 | F7  | `task_reopen`     | Same guards, sets the task back to not done |
-| F8  | Change log        | One line per attempt: time, tool, task id, result. No task text and no secrets |
+| F8  | Change log        | Two lines per write that is sent, one before it and one with its result: time, action, task id, result. Refused requests leave none. No task text and no secrets |
 | F9  | MCP server        | `task_list`, `task_complete`, `task_reopen`, `status` over stdio |
 | F10 | Assistant rules   | Evidence rules in section 5, added to the hourly task's prompt |
 

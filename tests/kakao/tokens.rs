@@ -4,19 +4,16 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use kakao_task::api::TokenSource;
-use kakao_task::credentials::{
-    Cipher, CipherError, CredentialStore, Credentials, StoreError,
-};
+use kakao_task::credentials::{CredentialStore, Credentials, StoreError};
 use kakao_task::error::ApiError;
 use kakao_task::tokens::StoredTokens;
 use serde_json::{json, Value};
 
 use crate::server::{FakeKakao, Reply};
-use crate::support::PATIENT;
+use crate::support::{new_directory, FakeCipher, PATIENT};
 
 const OLD_ACCESS: &str = "invented-access-1";
 const NEW_ACCESS: &str = "invented-access-2";
@@ -27,39 +24,11 @@ const MONTH_SECS: u64 = 30 * 24 * HOUR_SECS;
 const HELPER_DIRECTORY: &str = "KAKAO_TASK_TEST_DIRECTORY";
 const HELPER_URL: &str = "KAKAO_TASK_TEST_URL";
 
-/// Stands in for DPAPI: scrambles the bytes.
-struct FakeCipher;
-
-const SCRAMBLE: u8 = 0x5a;
-
-impl Cipher for FakeCipher {
-    fn encrypt(&self, plain: &[u8]) -> Result<Vec<u8>, CipherError> {
-        Ok(plain.iter().map(|byte| byte ^ SCRAMBLE).collect())
-    }
-
-    fn decrypt(&self, secret: &[u8]) -> Result<Vec<u8>, CipherError> {
-        self.encrypt(secret)
-    }
-}
-
 fn now_secs() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_secs()
-}
-
-/// A new folder below `target/`. It is left there, `cargo clean` is the
-/// way to remove it.
-fn new_directory() -> PathBuf {
-    static COUNTER: AtomicUsize = AtomicUsize::new(0);
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_nanos();
-    let number = COUNTER.fetch_add(1, Ordering::Relaxed);
-    Path::new(env!("CARGO_TARGET_TMPDIR"))
-        .join(format!("{}-{nanos}-{number}", std::process::id()))
 }
 
 fn store(directory: &Path) -> CredentialStore {

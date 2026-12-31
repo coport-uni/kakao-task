@@ -20,14 +20,14 @@ const FREE_PORT: u16 = 0;
 
 /// What the stand-in browser knows from the login address.
 #[derive(Clone)]
-struct LoginPage {
+pub struct LoginPage {
     address: String,
     values: HashMap<String, String>,
     port: u16,
 }
 
 impl LoginPage {
-    fn new(address: &str) -> Self {
+    pub fn new(address: &str) -> Self {
         let (_, query) = address.split_once('?').unwrap();
         let values: HashMap<_, _> = query
             .split('&')
@@ -47,12 +47,12 @@ impl LoginPage {
         }
     }
 
-    fn state(&self) -> &str {
+    pub fn state(&self) -> &str {
         &self.values["state"]
     }
 
     /// Requests `target` and returns the HTTP status.
-    fn visit(&self, target: &str) -> String {
+    pub fn visit(&self, target: &str) -> String {
         let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, self.port));
         send(stream.unwrap(), "GET", target)
     }

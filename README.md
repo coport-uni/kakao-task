@@ -2,9 +2,10 @@
 
 Marks a KakaoTalk to-do item as done when the work behind it is done.
 
-> **Status: phase 1a.** The part that talks to Kakao exists as a library
-> with tests. There is no program to run yet. Login and commands come next,
-> then a demo image and the install steps.
+> **Status: phase 1b.** Login and commands exist and pass their tests
+> against a stand-in for Kakao. They have not been tried on a real account
+> yet. For now the program changes only items whose text starts with
+> `[kakao-task test]`. The assistant connection and a demo image come later.
 
 ## The problem
 
@@ -25,6 +26,34 @@ which is how an assistant such as Claude calls local tools.
 | `task_reopen`   | Unticks one item, to undo a mistake    |
 
 It cannot delete or edit items, and it cannot read chats.
+
+## Commands
+
+Windows only. Build with `cargo build --release --locked`, the program is
+then `target\release\kakao-task.exe`. It needs an app of your own on
+[Kakao Developers](https://developers.kakao.com/) with Kakao Login, the
+`talk_calendar_task` consent item, a client secret and the redirect
+address `http://localhost:3000/oauth`.
+
+| Command | Effect |
+|---------|--------|
+| `kakao-task login` | Asks for the app's key and secret without showing them, then opens the browser |
+| `kakao-task status` | Tells whether a login is stored and how long it lasts |
+| `kakao-task list --from 2026-12-01 --to 2027-01-31` | Lists items: status, due date, id, text |
+| `kakao-task complete --id <task id> --content <text of the task>` | Ticks one item. The text must match, so a wrong id does no harm |
+| `kakao-task reopen --id <task id> --content <text of the task>` | Unticks one item |
+
+| Exit code | Meaning |
+|-----------|---------|
+| 0 | Done, or already in that state |
+| 1 | Error, nothing was changed |
+| 2 | Refused by a safety rule, nothing was changed |
+| 3 | Sent, but the result is unknown. Look in KakaoTalk first |
+| 4 | A new login is needed |
+
+The login is encrypted for your Windows account and stored in
+`%LOCALAPPDATA%\kakao-task`, next to `changes.jsonl`, a log of the changes
+without their text.
 
 ## Quick Start for contributors
 

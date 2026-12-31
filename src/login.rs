@@ -13,7 +13,7 @@ use crate::tokens::{
     now_secs, split_scopes, TokenReply, TokenServer, OFFICIAL_BASE_URL,
 };
 
-const TASK_SCOPE: &str = "talk_calendar_task";
+pub(crate) const TASK_SCOPE: &str = "talk_calendar_task";
 /// Must match the redirect address registered with Kakao.
 const CALLBACK_PORT: u16 = 3000;
 const TIME_LIMIT: Duration = Duration::from_secs(3 * 60);
