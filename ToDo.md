@@ -77,3 +77,9 @@ PR 3, change log and CLI (F4 to F8):
 Each pull request:
 
 - [ ] `cargo fmt`, `cargo clippy` and `cargo test` on Windows, output shown
+
+Added 2026-12-31 to PR 2, for the parts no automatic test can reach:
+
+- [x] `claude_test/login_rehearsal.rs`: login with invented values only
+- [x] Operator: rehearsal run, hidden input and real browser confirmed
+- [x] Rehearsal result recorded in pull request #5
